@@ -5,6 +5,7 @@ package xattr
 
 import (
 	"errors"
+	"io"
 	"os"
 
 	"golang.org/x/sys/unix"
@@ -80,9 +81,19 @@ func fsetxattr(f *os.File, name string, data []byte, flags int) error {
 	if err != nil {
 		return err
 	}
-	if _, err = unix.Write(fd, data); err != nil {
-		_ = unix.Close(fd)
-		return err
+	// Attributes are files, so a write can stop short, for example when a
+	// quota is reached.  Only the next write returns the error.
+	for len(data) > 0 {
+		n, err := unix.Write(fd, data)
+		if err != nil {
+			_ = unix.Close(fd)
+			return err
+		}
+		if n == 0 {
+			_ = unix.Close(fd)
+			return io.ErrUnexpectedEOF
+		}
+		data = data[n:]
 	}
 	return unix.Close(fd)
 }
