@@ -113,7 +113,7 @@ func get(path string, name string, getxattrFunc getxattrFunc) ([]byte, error) {
 		if err == syscall.ERANGE || err == syscall.E2BIG || read == size {
 			// The buffer was too small. Try again.
 			size <<= 1
-			if size >= maxBufSize {
+			if size > maxBufSize {
 				return nil, &Error{myname, path, name, syscall.EOVERFLOW}
 			}
 			continue
