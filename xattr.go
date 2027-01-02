@@ -126,6 +126,8 @@ func get(path string, name string, getxattrFunc getxattrFunc) ([]byte, error) {
 }
 
 // Set associates name and data together as an attribute of path.
+// On Solaris and illumos, if writing data fails, any old value is lost and the
+// attribute may be left empty or with only part of data.
 func Set(path, name string, data []byte) error {
 	if err := setxattr(path, name, data, 0); err != nil {
 		return &Error{"xattr.Set", path, name, err}
@@ -152,6 +154,7 @@ func FSet(f *os.File, name string, data []byte) error {
 
 // SetWithFlags associates name and data together as an attribute of path.
 // Forwards the flags parameter to the syscall layer.
+// As with Set, a failed write on Solaris and illumos can lose the old value.
 func SetWithFlags(path, name string, data []byte, flags int) error {
 	if err := setxattr(path, name, data, flags); err != nil {
 		return &Error{"xattr.SetWithFlags", path, name, err}
